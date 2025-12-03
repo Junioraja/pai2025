@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jejak Langkah Ulama Indonesia yang Mendunia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #F8FAFC; /* Slate 50 */
+            color: #1E293B; /* Slate 800 */
+        }
+
+        /* Chart Container Styling - Mandatory Requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%; /* Parent controls width, but ensuring no overflow */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0F766E; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0d5f58; 
+        }
+
+        /* Interactive Element Styling */
+        .region-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .region-card:hover, .region-card.active {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-color: #0F766E; /* Teal 700 */
+        }
+
+        .scholar-card {
+            transition: all 0.3s ease;
+        }
+        .scholar-card:hover {
+            border-color: #F59E0B; /* Amber 500 */
+        }
+
+        /* Timeline connector */
+        .timeline-line::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 2px;
+            background-color: #CBD5E1;
+            transform: translateX(-50%);
+            z-index: 0;
+        }
+    </style>
+    <!-- Chosen Palette: Emerald & Gold (Professional, Islamic heritage feel, High Contrast) -->
+    <!-- Application Structure Plan: 
+         1. Hero Section: Title and core definition of the chapter.
+         2. Interactive Region Filter: A dashboard controller allowing users to filter content by origin (Aceh, Banten, etc.).
+         3. Analytics Dashboard: Two charts (Bar & Doughnut) showing the productivity (number of works) and fields of expertise of the Ulama. This translates qualitative biographical data into quantitative insights.
+         4. Scholar Timeline & Profile: A chronological flow combined with detailed cards. This replaces the linear text of the book with an exploratory interface.
+         5. Values Extraction: A section dedicated to the "Keteladanan" (Exemplary Values) mentioned in the report, presented as interactive cards.
+         Reasoning: The report (Chapter 5) is heavy on biography and history. A standard reading is passive. This structure forces the user to interact (filter by region, compare productivity) to understand the magnitude of these scholars' global impact.
+    -->
+    <!-- Visualization & Content Choices:
+         1. Region Filter (Interactive Grid): 
+            - Goal: Organize/Filter. 
+            - Method: HTML/Tailwind Grid. 
+            - Justification: Allows users to see the geographical spread of scholars quickly without a heavy map library.
+         2. Productivity Chart (Bar Chart): 
+            - Goal: Compare. 
+            - Method: Chart.js Bar. 
+            - Justification: Visualizes who wrote the most known works, highlighting figures like Nawawi al-Bantani.
+         3. Fields of Study (Doughnut Chart): 
+            - Goal: Relationships/Composition. 
+            - Method: Chart.js Doughnut. 
+            - Justification: Shows that these scholars were polymaths (Fiqh, Tasawuf, Tauhid), not just one-dimensional.
+         4. Timeline (Vertical Layout): 
+            - Goal: Change/Chronology. 
+            - Method: HTML/CSS Flex/Grid. 
+            - Justification: Places the scholars in historical context relative to each other.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 bg-teal-700 rounded-lg flex items-center justify-center text-white font-bold text-lg">U</div>
+                <h1 class="text-xl font-bold text-teal-800 hidden md:block">Jejak Ulama Nusantara</h1>
+            </div>
+            <div class="hidden md:flex space-x-6 text-sm font-medium text-slate-600">
+                <a href="#peta" class="hover:text-teal-700 transition">Peta Sebaran</a>
+                <a href="#analisis" class="hover:text-teal-700 transition">Analisis Karya</a>
+                <a href="#tokoh" class="hover:text-teal-700 transition">Profil Tokoh</a>
+                <a href="#nilai" class="hover:text-teal-700 transition">Keteladanan</a>
+            </div>
+            <button onclick="resetApp()" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-full text-sm font-semibold transition shadow-md">
+                Reset Eksplorasi
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="bg-gradient-to-br from-teal-800 to-teal-600 text-white py-12 md:py-20">
+        <div class="container mx-auto px-4 text-center">
+            <span class="bg-teal-900 bg-opacity-30 text-teal-100 px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase mb-4 inline-block">Berdasarkan Bab 5: Sejarah Islam Indonesia</span>
+            <h1 class="text-3xl md:text-5xl font-bold mb-4 leading-tight">Meneladani Ulama Indonesia<br>yang Mendunia</h1>
+            <p class="text-teal-100 max-w-2xl mx-auto text-lg mb-8">
+                Jelajahi kehidupan, karya, dan perjuangan para ulama Nusantara yang tidak hanya menjadi tuan di negeri sendiri, tetapi juga diakui dunia internasional sebagai "Sayyidul Hijaz".
+            </p>
+            <div class="flex flex-wrap justify-center gap-4">
+                <div class="bg-white text-teal-800 px-6 py-3 rounded-lg shadow-lg font-bold">
+                    <span id="total-ulama">0</span> Tokoh Utama
+                </div>
+                <div class="bg-teal-900 bg-opacity-40 text-white px-6 py-3 rounded-lg shadow-lg border border-teal-500">
+                    Abad ke-17 s.d 19
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 space-y-16">
+
+        <!-- Section 1: Geographical Distribution & Context -->
+        <section id="peta" class="scroll-mt-24">
+            <div class="max-w-4xl mx-auto text-center mb-10">
+                <h2 class="text-2xl font-bold text-teal-800 mb-3">Pusat Peradaban & Asal Ulama</h2>
+                <p class="text-slate-600">
+                    Ulama-ulama besar Indonesia lahir dari berbagai kesultanan Islam di Nusantara. Mereka menjalin jaringan keilmuan yang kuat dengan Timur Tengah (Haramain). Pilih wilayah di bawah ini untuk menyaring data ulama.
+                </p>
+            </div>
+
+            <!-- Interactive Region Filter -->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+                <!-- Generated by JS -->
+                <button onclick="filterByRegion('all')" id="btn-all" class="region-card active bg-white border-2 border-teal-600 p-4 rounded-xl shadow-sm flex flex-col items-center justify-center h-32">
+                    <span class="text-3xl mb-2">🌏</span>
+                    <span class="font-bold text-slate-700">Semua Wilayah</span>
+                    <span class="text-xs text-slate-500 mt-1">Indonesia</span>
+                </button>
+                <button onclick="filterByRegion('Banten')" id="btn-Banten" class="region-card bg-white border-2 border-transparent p-4 rounded-xl shadow-sm flex flex-col items-center justify-center h-32">
+                    <span class="text-3xl mb-2">🕌</span>
+                    <span class="font-bold text-slate-700">Banten</span>
+                    <span class="text-xs text-slate-500 mt-1">Jawa Bagian Barat</span>
+                </button>
+                <button onclick="filterByRegion('Aceh')" id="btn-Aceh" class="region-card bg-white border-2 border-transparent p-4 rounded-xl shadow-sm flex flex-col items-center justify-center h-32">
+                    <span class="text-3xl mb-2">🏛️</span>
+                    <span class="font-bold text-slate-700">Aceh</span>
+                    <span class="text-xs text-slate-500 mt-1">Serambi Mekkah</span>
+                </button>
+                <button onclick="filterByRegion('Makassar')" id="btn-Makassar" class="region-card bg-white border-2 border-transparent p-4 rounded-xl shadow-sm flex flex-col items-center justify-center h-32">
+                    <span class="text-3xl mb-2">⛵</span>
+                    <span class="font-bold text-slate-700">Makassar</span>
+                    <span class="text-xs text-slate-500 mt-1">Sulawesi Selatan</span>
+                </button>
+                <button onclick="filterByRegion('Banjar')" id="btn-Banjar" class="region-card bg-white border-2 border-transparent p-4 rounded-xl shadow-sm flex flex-col items-center justify-center h-32">
+                    <span class="text-3xl mb-2">💎</span>
+                    <span class="font-bold text-slate-700">Banjar</span>
+                    <span class="text-xs text-slate-500 mt-1">Kalimantan Selatan</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Section 2: Data Visualization (Productivity & Fields) -->
+        <section id="analisis" class="scroll-mt-24 bg-white rounded-2xl shadow-lg p-6 md:p-10 border border-slate-100">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-teal-800 mb-3 border-l-4 border-amber-500 pl-4">Analisis Produktivitas & Keilmuan</h2>
+                <p class="text-slate-600">
+                    Para ulama Nusantara tidak hanya berdakwah secara lisan, tetapi juga sangat produktif menulis kitab (karya tulis) yang menjadi rujukan dunia. Grafik di bawah ini membandingkan perkiraan jumlah karya utama dan sebaran bidang keilmuan mereka.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <!-- Bar Chart: Number of Works -->
+                <div class="flex flex-col">
+                    <h3 class="text-lg font-semibold text-slate-700 mb-4 text-center">Jumlah Karya Tulis Utama (Estimasi)</h3>
+                    <div class="chart-container bg-slate-50 rounded-xl p-2 border border-slate-200">
+                        <canvas id="productivityChart"></canvas>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 text-center italic">*Data berdasarkan karya populer yang tercatat dalam sejarah.</p>
+                </div>
+
+                <!-- Doughnut Chart: Fields of Study -->
+                <div class="flex flex-col">
+                    <h3 class="text-lg font-semibold text-slate-700 mb-4 text-center">Fokus Bidang Keilmuan</h3>
+                    <div class="chart-container bg-slate-50 rounded-xl p-2 border border-slate-200">
+                        <canvas id="fieldChart"></canvas>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 text-center italic">Dominasi pada Fikih, Tasawuf, dan Tafsir.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Detailed Profiles (Timeline Style) -->
+        <section id="tokoh" class="scroll-mt-24">
+            <div class="mb-10 text-center">
+                <h2 class="text-2xl font-bold text-teal-800 mb-3">Biografi & Jejak Perjuangan</h2>
+                <p class="text-slate-600 max-w-2xl mx-auto">
+                    Berikut adalah profil mendalam dari para ulama yang telah Anda saring. Klik pada kartu untuk melihat detail interaktif mengenai guru, murid, dan karya monumental mereka.
+                </p>
+            </div>
+
+            <div class="relative timeline-line p-4 md:p-0" id="profiles-container">
+                <!-- Profiles injected by JS -->
+            </div>
+        </section>
+
+        <!-- Section 4: Values & Legacy -->
+        <section id="nilai" class="scroll-mt-24 pb-20">
+            <div class="bg-teal-900 rounded-3xl p-8 md:p-12 text-white overflow-hidden relative">
+                <!-- Background decoration -->
+                <div class="absolute top-0 right-0 w-64 h-64 bg-teal-700 rounded-full mix-blend-multiply filter blur-3xl opacity-50 -translate-y-1/2 translate-x-1/2"></div>
+                <div class="absolute bottom-0 left-0 w-64 h-64 bg-amber-600 rounded-full mix-blend-multiply filter blur-3xl opacity-30 translate-y-1/2 -translate-x-1/2"></div>
+
+                <div class="relative z-10">
+                    <h2 class="text-3xl font-bold mb-6 text-center text-amber-400">Keteladanan untuk Generasi Milenial</h2>
+                    <p class="text-center text-teal-100 mb-10 max-w-3xl mx-auto">
+                        Mempelajari sejarah ulama bukan hanya menghafal tahun, tetapi menyerap nilai luhur (values) yang relevan untuk kehidupan masa kini.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <!-- Value Card 1 -->
+                        <div class="bg-teal-800 bg-opacity-50 p-6 rounded-xl border border-teal-700 hover:bg-teal-700 transition duration-300">
+                            <div class="text-4xl mb-4">📚</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Semangat Literasi</h3>
+                            <p class="text-teal-200 text-sm">Produktif menulis dan membaca. Syekh Nawawi tetap menulis meski tanpa teknologi canggih.</p>
+                        </div>
+                        <!-- Value Card 2 -->
+                        <div class="bg-teal-800 bg-opacity-50 p-6 rounded-xl border border-teal-700 hover:bg-teal-700 transition duration-300">
+                            <div class="text-4xl mb-4">🤝</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Sikap Tasamuh</h3>
+                            <p class="text-teal-200 text-sm">Toleransi tinggi terhadap perbedaan, menjaga persatuan umat (Ukhuwah).</p>
+                        </div>
+                        <!-- Value Card 3 -->
+                        <div class="bg-teal-800 bg-opacity-50 p-6 rounded-xl border border-teal-700 hover:bg-teal-700 transition duration-300">
+                            <div class="text-4xl mb-4">🇮🇩</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Nasionalisme</h3>
+                            <p class="text-teal-200 text-sm">Cinta tanah air (Hubbul Wathan). Melawan penjajah demi martabat bangsa.</p>
+                        </div>
+                        <!-- Value Card 4 -->
+                        <div class="bg-teal-800 bg-opacity-50 p-6 rounded-xl border border-teal-700 hover:bg-teal-700 transition duration-300">
+                            <div class="text-4xl mb-4">🌍</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Berwawasan Global</h3>
+                            <p class="text-teal-200 text-sm">Tidak rendah diri (inlander mental). Mampu bersaing dan dihormati di kancah dunia.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-800 text-slate-400 py-8 text-center border-t border-slate-700">
+        <p>&copy; 2023 Visualisasi Interaktif PAI Kelas XI - Bab 5.</p>
+        <p class="text-xs mt-2">Dibuat untuk tujuan edukasi. Sumber Data: Buku Paket PAI & Budi Pekerti Kelas XI.</p>
+    </footer>
+
+    <script>
+        // --- DATA STORE ---
+        // Based on Chapter 5: Meneladani Jejak Langkah Ulama Indonesia yang Mendunia
+        const ulamaData = [
+            {
+                id: 1,
+                name: "Syekh Nawawi al-Bantani",
+                region: "Banten",
+                period: "1813 - 1897 M",
+                title: "Sayyidul Hijaz",
+                worksCount: 115,
+                fields: ["Tafsir", "Fiqih", "Tasawuf", "Tauhid"],
+                famousWork: "Tafsir Al-Munir (Marah Labid)",
+                desc: "Ulama asal Banten yang menjadi Imam Masjidil Haram. Karyanya menjadi rujukan di Universitas Al-Azhar Mesir hingga kini.",
+                detail: "Lahir di Tanara, Serang. Beliau adalah guru dari KH Hasyim Asy'ari (NU) dan KH Ahmad Dahlan (Muhammadiyah). Dijuluki 'Bapak Kitab Kuning' Indonesia karena produktivitasnya."
+            },
+            {
+                id: 2,
+                name: "Syekh Yusuf al-Makassari",
+                region: "Makassar",
+                period: "1626 - 1699 M",
+                title: "Tuanta Salamaka",
+                worksCount: 23,
+                fields: ["Tasawuf", "Fiqih"],
+                famousWork: "Safinah an-Najah",
+                desc: "Ulama pejuang yang diasingkan ke Sri Lanka dan Afrika Selatan oleh Belanda. Pahlawan nasional di Indonesia dan Afrika Selatan.",
+                detail: "Mendukung Sultan Ageng Tirtayasa melawan VOC. Di Afrika Selatan, komunitas Muslim yang ia bangun masih eksis hingga kini. Mengajarkan tarekat Khalwatiyah."
+            },
+            {
+                id: 3,
+                name: "Syekh Nuruddin ar-Raniri",
+                region: "Aceh",
+                period: "Wafat 1658 M",
+                title: "Mufti Kesultanan Aceh",
+                worksCount: 30,
+                fields: ["Sejarah", "Fiqih", "Perbandingan Agama"],
+                famousWork: "Bustanus Salatin",
+                desc: "Ulama yang tegas dalam memegang syariat. Menulis kitab ensiklopedia sejarah dan adab pemerintahan.",
+                detail: "Berasal dari Ranir (India) namun berkiprah besar di Aceh pada masa Sultan Iskandar Thani. Sangat menentang ajaran Wujudiyah yang dianggap sesat saat itu."
+            },
+            {
+                id: 4,
+                name: "Syekh Abdurrauf as-Singkili",
+                region: "Aceh",
+                period: "1615 - 1693 M",
+                title: "Syiah Kuala",
+                worksCount: 21,
+                fields: ["Tafsir", "Fiqih"],
+                famousWork: "Tarjuman al-Mustafid",
+                desc: "Penerjemah Al-Qur'an pertama ke dalam bahasa Melayu di Nusantara.",
+                detail: "Menerapkan pendekatan dakwah yang lebih lunak dibanding Ar-Raniri. Mempopulerkan Tarekat Syattariyah. Makamnya di Banda Aceh selalu ramai diziarahi."
+            },
+            {
+                id: 5,
+                name: "Syekh M. Arsyad al-Banjari",
+                region: "Banjar",
+                period: "1710 - 1812 M",
+                title: "Datuk Kalampayan",
+                worksCount: 15,
+                fields: ["Fiqih", "Astronomi"],
+                famousWork: "Sabilal Muhtadin",
+                desc: "Ulama ahli Fiqih yang kitabnya menjadi rujukan hukum Islam di Asia Tenggara.",
+                detail: "Belajar di Mekkah selama 30 tahun. Kembali ke Banjar dan membenarkan arah kiblat masjid-masjid. Mengarang kitab Fiqih yang sangat detail untuk masyarakat agraris/sungai."
+            },
+            {
+                id: 6,
+                name: "Syekh Abdus Samad al-Palimbani",
+                region: "Sumatera Selatan", // Mapped to general bucket or add Palembang button
+                period: "1704 - 1789 M",
+                title: "Ulama Jihad",
+                worksCount: 10,
+                fields: ["Tasawuf", "Jihad"],
+                famousWork: "Hidayatus Salikin",
+                desc: "Ulama Palembang yang menggelorakan semangat jihad melawan penjajah melalui tulisan tasawufnya.",
+                detail: "Kitab-kitabnya memadukan ajaran Ghazalian (moral) dengan semangat perlawanan fisik terhadap kolonialisme."
+            },
+            {
+                id: 7,
+                name: "Hamzah Fansuri",
+                region: "Aceh",
+                period: "Abad ke-16 M",
+                title: "Penyair Sufi",
+                worksCount: 20,
+                fields: ["Sastra", "Tasawuf"],
+                famousWork: "Syair Perahu",
+                desc: "Pelopor sastra Melayu Islam. Menggunakan syair untuk mengajarkan tasawuf falsafi.",
+                detail: "Tokoh kontroversial namun sangat berpengaruh dalam perkembangan Bahasa Melayu sebagai bahasa intelektual Islam."
+            }
+        ];
+
+        // Global State
+        let currentFilter = 'all';
+        let productivityChartInstance = null;
+        let fieldChartInstance = null;
+
+        // --- DOM ELEMENTS ---
+        const profilesContainer = document.getElementById('profiles-container');
+        const totalUlamaEl = document.getElementById('total-ulama');
+
+        // --- HELPER FUNCTIONS ---
+
+        // Label Wrapping Logic (16 char limit)
+        function wrapLabel(label) {
+            if (label.length <= 16) return label;
+            const words = label.split(' ');
+            const lines = [];
+            let currentLine = words[0];
+
+            for (let i = 1; i < words.length; i++) {
+                if (currentLine.length + 1 + words[i].length <= 16) {
+                    currentLine += ' ' + words[i];
+                } else {
+                    lines.push(currentLine);
+                    currentLine = words[i];
+                }
+            }
+            lines.push(currentLine);
+            return lines;
+        }
+
+        // --- CORE LOGIC ---
+
+        function initApp() {
+            totalUlamaEl.innerText = ulamaData.length;
+            renderProfiles(ulamaData);
+            initCharts(ulamaData);
+        }
+
+        function resetApp() {
+            filterByRegion('all');
+            document.getElementById('peta').scrollIntoView({behavior: 'smooth'});
+        }
+
+        function filterByRegion(region) {
+            currentFilter = region;
+            
+            // Update Buttons
+            document.querySelectorAll('.region-card').forEach(btn => {
+                btn.classList.remove('active', 'border-teal-600');
+                btn.classList.add('border-transparent');
+            });
+            const activeBtnId = 'btn-' + (region === 'Sumatera Selatan' ? 'all' : region); // Fallback for simple demo buttons
+            const activeBtn = document.getElementById(activeBtnId);
+            if(activeBtn) {
+                activeBtn.classList.add('active', 'border-teal-600');
+                activeBtn.classList.remove('border-transparent');
+            } else {
+                document.getElementById('btn-all').classList.add('active', 'border-teal-600');
+            }
+
+            // Filter Data
+            const filteredData = region === 'all' 
+                ? ulamaData 
+                : ulamaData.filter(u => u.region === region);
+
+            // Update UI
+            renderProfiles(filteredData);
+            updateCharts(filteredData);
+        }
+
+        function renderProfiles(data) {
+            profilesContainer.innerHTML = '';
+            
+            if (data.length === 0) {
+                profilesContainer.innerHTML = `<div class="text-center p-10 text-slate-500">Tidak ada data untuk wilayah ini.</div>`;
+                return;
+            }
+
+            data.forEach((item, index) => {
+                const isLeft = index % 2 === 0;
+                
+                // Timeline positioning logic (Desktop: Zigzag, Mobile: Stacked)
+                const containerClasses = `flex flex-col md:flex-row items-center justify-between mb-8 w-full`;
+                const contentClasses = `w-full md:w-5/12 bg-white p-6 rounded-xl shadow-md border-l-4 border-teal-600 scholar-card hover:shadow-xl`;
+                const dateClasses = `order-1 md:w-5/12 text-center md:text-right px-4 py-2 font-bold text-teal-800 text-lg`;
+                
+                // Spacer for zigzag
+                const spacer = `<div class="hidden md:block w-5/12"></div>`;
+                
+                // Center dot
+                const dot = `
+                    <div class="z-10 flex items-center order-1 bg-teal-600 shadow-xl w-8 h-8 rounded-full border-4 border-slate-100">
+                        <h1 class="mx-auto font-semibold text-lg text-white"></h1>
+                    </div>
+                `;
+
+                let html = '';
+
+                // HTML Structure Construction
+                if (window.innerWidth >= 768) {
+                   if (isLeft) {
+                       html = `
+                        <div class="${containerClasses}">
+                            <div class="${contentClasses} order-1">
+                                <div class="flex justify-between items-start">
+                                    <h3 class="font-bold text-xl text-slate-800">${item.name}</h3>
+                                    <span class="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded-full">${item.region}</span>
+                                </div>
+                                <p class="text-sm text-teal-600 font-semibold mb-2">${item.title}</p>
+                                <p class="text-slate-600 text-sm mb-4 line-clamp-2">${item.desc}</p>
+                                <div class="bg-slate-50 p-3 rounded text-sm text-slate-500">
+                                    <span class="font-bold">Karya Utama:</span> ${item.famousWork}
+                                </div>
+                                <button onclick="toggleDetail(${item.id})" class="mt-3 text-teal-700 text-sm font-bold hover:underline">Lihat Detail &rarr;</button>
+                                <div id="detail-${item.id}" class="hidden mt-3 pt-3 border-t border-slate-200 text-sm text-slate-600 animate-fade-in">
+                                    ${item.detail}
+                                </div>
+                            </div>
+                            ${dot}
+                            <div class="${dateClasses} text-left md:text-left order-1">${item.period}</div>
+                        </div>`;
+                   } else {
+                       html = `
+                        <div class="${containerClasses}">
+                            <div class="${dateClasses}">${item.period}</div>
+                            ${dot}
+                            <div class="${contentClasses} order-1">
+                                <div class="flex justify-between items-start">
+                                    <h3 class="font-bold text-xl text-slate-800">${item.name}</h3>
+                                    <span class="bg-amber-100 text-amber-800 text-xs px-2 py-1 rounded-full">${item.region}</span>
+                                </div>
+                                <p class="text-sm text-teal-600 font-semibold mb-2">${item.title}</p>
+                                <p class="text-slate-600 text-sm mb-4 line-clamp-2">${item.desc}</p>
+                                <div class="bg-slate-50 p-3 rounded text-sm text-slate-500">
+                                    <span class="font-bold">Karya Utama:</span> ${item.famousWork}
+                                </div>
+                                <button onclick="toggleDetail(${item.id})" class="mt-3 text-teal-700 text-sm font-bold hover:underline">Lihat Detail &rarr;</button>
+                                <div id="detail-${item.id}" class="hidden mt-3 pt-3 border-t border-slate-200 text-sm text-slate-600 animate-fade-in">
+                                    ${item.detail}
+                                </div>
+                            </div>
+                        </div>`;
+                   }
+                } else {
+                    // Mobile View (Stacked)
+                    html = `
+                        <div class="mb-6 ml-4 border-l-2 border-slate-200 pl-6 relative">
+                            <div class="absolute -left-2.5 top-0 w-5 h-5 bg-teal-600 rounded-full border-2 border-white"></div>
+                            <span class="text-xs font-bold text-teal-600 bg-teal-50 px-2 py-1 rounded mb-2 inline-block">${item.period}</span>
+                            <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-100 scholar-card">
+                                <div class="flex justify-between items-start mb-2">
+                                    <h3 class="font-bold text-lg">${item.name}</h3>
+                                    <span class="text-xs bg-slate-100 px-2 py-1 rounded">${item.region}</span>
+                                </div>
+                                <p class="text-sm text-slate-600 mb-3">${item.desc}</p>
+                                <div class="text-sm font-semibold text-amber-600 mb-2">📖 ${item.famousWork}</div>
+                                <button onclick="toggleDetail(${item.id})" class="text-xs text-teal-700 font-bold uppercase tracking-wider">Detail</button>
+                                <div id="detail-${item.id}" class="hidden mt-3 text-sm text-slate-500 italic">
+                                    ${item.detail}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                profilesContainer.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        function toggleDetail(id) {
+            const el = document.getElementById(`detail-${id}`);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        // --- CHART JS LOGIC ---
+
+        function initCharts(data) {
+            // 1. Productivity Chart (Bar)
+            const ctxProd = document.getElementById('productivityChart').getContext('2d');
+            
+            // Prepare Data
+            const labels = data.map(d => wrapLabel(d.name));
+            const values = data.map(d => d.worksCount);
+            
+            productivityChartInstance = new Chart(ctxProd, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Jumlah Karya Tulis',
+                        data: values,
+                        backgroundColor: '#0F766E', // Teal 700
+                        borderRadius: 4,
+                        hoverBackgroundColor: '#F59E0B' // Amber 500
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: function(tooltipItems) {
+                                    const item = tooltipItems[0];
+                                    let label = item.chart.data.labels[item.dataIndex];
+                                    return Array.isArray(label) ? label.join(' ') : label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            // 2. Fields Chart (Doughnut)
+            // Aggregate Fields
+            const fieldCounts = {};
+            data.forEach(u => {
+                u.fields.forEach(f => {
+                    fieldCounts[f] = (fieldCounts[f] || 0) + 1;
+                });
+            });
+
+            const ctxField = document.getElementById('fieldChart').getContext('2d');
+            fieldChartInstance = new Chart(ctxField, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(fieldCounts),
+                    datasets: [{
+                        data: Object.values(fieldCounts),
+                        backgroundColor: [
+                            '#0F766E', // Teal
+                            '#F59E0B', // Amber
+                            '#06B6D4', // Cyan
+                            '#64748B', // Slate
+                            '#EC4899', // Pink
+                            '#8B5CF6'  // Purple
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' },
+                        tooltip: {
+                            callbacks: {
+                                title: function(tooltipItems) {
+                                    const item = tooltipItems[0];
+                                    let label = item.chart.data.labels[item.dataIndex];
+                                    return Array.isArray(label) ? label.join(' ') : label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCharts(data) {
+            // Update Productivity Chart
+            productivityChartInstance.data.labels = data.map(d => wrapLabel(d.name));
+            productivityChartInstance.data.datasets[0].data = data.map(d => d.worksCount);
+            productivityChartInstance.update();
+
+            // Update Fields Chart
+            const fieldCounts = {};
+            data.forEach(u => {
+                u.fields.forEach(f => {
+                    fieldCounts[f] = (fieldCounts[f] || 0) + 1;
+                });
+            });
+            fieldChartInstance.data.labels = Object.keys(fieldCounts);
+            fieldChartInstance.data.datasets[0].data = Object.values(fieldCounts);
+            fieldChartInstance.update();
+        }
+
+        // --- INIT ---
+        window.addEventListener('load', initApp);
+        window.addEventListener('resize', () => {
+             // Re-render profiles to fix timeline alignment on resize
+             renderProfiles(currentFilter === 'all' ? ulamaData : ulamaData.filter(u => u.region === currentFilter));
+        });
+
+    </script>
+</body>
+</html>
